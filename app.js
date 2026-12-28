@@ -20,18 +20,20 @@ const limit = (p, ms = 15000) => Promise.race([p, new Promise((_, no) => setTime
 /* Exercises that load plates on a standard bar come first in each group */
 const BAR = ['Bench press','Incline bench press','Overhead press','Deadlift','Romanian deadlift','Sumo deadlift','Squat','Front squat','Barbell row','Hip thrust','Close-grip bench press','Power clean','Barbell curl','Good morning','Barbell shrug'];
 const LIB = {
- Chest:['Bench press','Incline bench press','Dumbbell bench press','Incline dumbbell press','Chest press machine','Cable fly','Pec deck','Push-up','Dip'],
+ Chest:['Bench press','Incline bench press','Dumbbell bench press','Incline dumbbell press','Chest press machine','Incline chest press machine','Cable fly','Pec deck','Push-up','Dip'],
  Back:['Deadlift','Barbell row','Pull-up','Chin-up','Lat pulldown','Seated cable row','Dumbbell row','T-bar row','Face pull','Back extension'],
  Legs:['Squat','Front squat','Romanian deadlift','Sumo deadlift','Hip thrust','Leg press','Leg extension','Leg curl','Bulgarian split squat','Lunge','Goblet squat','Hack squat','Calf raise','Hip adductor','Hip abductor','Good morning'],
  Shoulders:['Overhead press','Dumbbell shoulder press','Lateral raise','Rear delt fly','Front raise','Barbell shrug','Dumbbell shrug'],
- Arms:['Barbell curl','Dumbbell curl','Hammer curl','Preacher curl','Cable curl','Triceps pushdown','Overhead triceps extension','Skull crusher','Close-grip bench press'],
+ Arms:['Barbell curl','Dumbbell curl','Hammer curl','Machine biceps curl','EZ-bar reverse curl','Preacher curl','Cable curl','Triceps pushdown','Overhead triceps extension','Skull crusher','Close-grip bench press'],
  'Core and power':['Hanging leg raise','Cable crunch','Ab wheel rollout','Sit-up','Power clean','Kettlebell swing']};
 const PLAN = {
- 'Chest and biceps':['Bench press','Incline dumbbell press','Cable fly','Barbell curl','Hammer curl'],
+ 'Chest and biceps':['Bench press','Incline chest press machine','Dip','Dumbbell shoulder press','Lateral raise','Dumbbell curl','Machine biceps curl','Hammer curl','EZ-bar reverse curl'],
  'Back and triceps':['Deadlift','Lat pulldown','Barbell row','Triceps pushdown','Skull crusher'],
  'Arms and legs':['Squat','Romanian deadlift','Leg press','Calf raise','Dumbbell curl','Overhead triceps extension']};
-/* A planned workout uses whatever exercises were logged under that name last time */
-const planEx = n => W.find(w => w.name === n)?.ex.map(x => x.n) || PLAN[n];
+/* A planned workout uses whatever exercises were logged under that name last time,
+   unless that was before its list above was last changed (times in ms) */
+const SINCE = {'Chest and biceps': 1798450802505};
+const planEx = n => W.find(w => w.name === n && w.created >= (SINCE[n] || 0))?.ex.map(x => x.n) || PLAN[n];
 
 /* ---------- storage: the same calls on claude.ai (db + assets) and as an installed app (IndexedDB) ---------- */
 const cloud = async () => {
@@ -289,7 +291,7 @@ const photoView = id => { const p = P.find(p => p.id === id); if (!p) return; sh
   <div class="row sp"><button class="go" data-a="editPhoto" data-v="${esc(id)}">Save changes</button><button class="txt del" data-a="delPhoto" data-v="${esc(id)}">Delete photo</button></div></div>`); };
 const settings = () => sheet(head('Settings') + `<div class="stack"><div><b>Weight unit</b><div class="seg" style="margin-top:4px">${['kg','lb'].map(u => `<button data-a="unit" data-v="${u}" aria-pressed="${u === cfg.unit}">${u}</button>`).join('')}</div><span class="sm">Everything already logged is converted.</span></div>
   <div><b>Backup</b><p class="sm" style="margin:2px 0 8px">One file with every workout and photo. ${window.PWA ? 'Your data lives only on this device, so save a backup now and then.' : 'Use it to move to another copy of this app.'}</p><button data-a="backup">Save backup file</button></div>
-  <label>Restore from backup<input id="restore" type="file" accept=".json,application/json"></label><p class="sm" style="margin:0">Version 6</p></div>`);
+  <label>Restore from backup<input id="restore" type="file" accept=".json,application/json"></label><p class="sm" style="margin:0">Version 7</p></div>`);
 const setCfg = o => { cfg = {...cfg, ...o}; ls.set('gym.cfg', cfg); save('state', 'settings', {unit: cfg.unit}).catch(() => toast('Setting changed on this device, but not saved to your account.')); };
 
 /* ---------- workout actions ---------- */
