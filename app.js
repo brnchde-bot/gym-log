@@ -26,11 +26,12 @@ const LIB = {
  Shoulders:['Overhead press','Dumbbell shoulder press','Lateral raise','Rear delt fly','Front raise','Barbell shrug','Dumbbell shrug'],
  Arms:['Barbell curl','Dumbbell curl','Hammer curl','Preacher curl','Cable curl','Triceps pushdown','Overhead triceps extension','Skull crusher','Close-grip bench press'],
  'Core and power':['Hanging leg raise','Cable crunch','Ab wheel rollout','Sit-up','Power clean','Kettlebell swing']};
-const STARTERS = {
- Push:['Bench press','Overhead press','Incline dumbbell press','Lateral raise','Triceps pushdown'],
- Pull:['Deadlift','Pull-up','Barbell row','Face pull','Barbell curl'],
- Legs:['Squat','Romanian deadlift','Leg press','Leg curl','Calf raise'],
- 'Full body':['Squat','Bench press','Barbell row','Overhead press','Hanging leg raise']};
+const PLAN = {
+ 'Chest and biceps':['Bench press','Incline dumbbell press','Cable fly','Barbell curl','Hammer curl'],
+ 'Back and triceps':['Deadlift','Lat pulldown','Barbell row','Triceps pushdown','Skull crusher'],
+ 'Arms and legs':['Squat','Romanian deadlift','Leg press','Calf raise','Dumbbell curl','Overhead triceps extension']};
+/* A planned workout uses whatever exercises were logged under that name last time */
+const planEx = n => W.find(w => w.name === n)?.ex.map(x => x.n) || PLAN[n];
 
 /* ---------- storage: the same calls on claude.ai (db + assets) and as an installed app (IndexedDB) ---------- */
 const cloud = async () => {
@@ -125,7 +126,7 @@ const plateTx = w => { const p = plates(w), bar = cfg.unit === 'kg' ? 20 : 45; r
 
 /* ---------- views ---------- */
 const ICON = {play: 'M7 4l13 8-13 8z', plus: 'M12 5v14M5 12h14', check: 'M5 12.5l5 5L19 7', cam: 'M3 7h4l2-3h6l2 3h4v13H3zM12 9.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z', again: 'M4 12a8 8 0 108-8H7M10 1L7 4l3 3', edit: 'M4 20l1-5L16 4l4 4L9 19z',
- Push: 'M12 21V4M5 11l7-7 7 7', Pull: 'M12 3v17M5 13l7 7 7-7', Legs: 'M8 3l-1 9 2 9h4M16 3l1 9-2 9h4', 'Full body': 'M12 7a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM4 9h16M12 9v6M12 15l-4 7M12 15l4 7'};
+ 'Chest and biceps': 'M2 12h20M6 6v12M18 6v12M9 9v6M15 9v6', 'Back and triceps': 'M12 3v17M5 13l7 7 7-7', 'Arms and legs': 'M8 3l-1 9 2 9h4M16 3l1 9-2 9h4'};
 const I = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[n]}"/></svg>`;
 const TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l5 5L19 7"/></svg>';
 const wait = () => loaded.workouts ? '' : '<p class="muted">Loading your saved workouts…</p>';
@@ -133,12 +134,12 @@ const btnCfg = '<button class="txt" data-a="settings">Settings</button>';
 
 const vStart = () => {
   let best = null; for (const w of W) for (const x of w.ex) if (BAR.includes(x.n)) for (const s of work(x)) if (!best || s.w > best.w) best = {w: s.w, n: x.n};
-  const seen = new Set(), recent = W.filter(w => !seen.has(w.name) && seen.add(w.name)).slice(0, 6);
+  const seen = new Set(), recent = W.filter(w => !PLAN[w.name] && !seen.has(w.name) && seen.add(w.name)).slice(0, 6);
   return `<div class="band"><div class="in"><div class="row sp"><h1>Workout</h1>${btnCfg}</div>
    ${barbell(best?.w || 0)}<p class="muted">${best ? `Your heaviest barbell lift: ${esc(best.n)}, ${fmt(best.w)} ${cfg.unit}` : 'The bar loads up as you log heavier lifts.'}</p></div></div>
   <div class="in body"><button class="go wide" data-a="start">${I('play')}Start workout</button>
-  ${recent.length ? `<h2 style="margin-top:28px">Do it again</h2><ul class="list">${recent.map(w => `<li><button class="pick" data-a="repeat" data-v="${esc(w.id)}"><span><b>${esc(w.name)}</b><small>${esc(w.ex.map(x => x.n).join(', '))}</small></span><small style="white-space:nowrap">${show(w.date, {day:'numeric', month:'short'})}</small></button></li>`).join('')}</ul>` : wait()}
-  <h2 style="margin-top:28px">Starter routines</h2><div class="tiles">${Object.entries(STARTERS).map(([n, x]) => `<button data-a="starter" data-v="${n}">${I(n)}<b>${n}</b><small>${x.slice(0, 3).join(', ')} and ${x.length - 3} more</small></button>`).join('')}</div></div>`;
+  <h2 style="margin-top:28px">Workouts</h2><div class="tiles">${Object.keys(PLAN).map(n => { const x = planEx(n); return `<button data-a="starter" data-v="${n}">${I(n)}<b>${n}</b><small>${esc(x.slice(0, 3).join(', '))}${x.length > 3 ? ` and ${x.length - 3} more` : ''}</small></button>`; }).join('')}</div>
+  ${recent.length ? `<h2 style="margin-top:28px">Other workouts</h2><ul class="list">${recent.map(w => `<li><button class="pick" data-a="repeat" data-v="${esc(w.id)}"><span><b>${esc(w.name)}</b><small>${esc(w.ex.map(x => x.n).join(', '))}</small></span><small style="white-space:nowrap">${show(w.date, {day:'numeric', month:'short'})}</small></button></li>`).join('')}</ul>` : wait()}</div>`;
 };
 const ph = (x, i) => { const p = last(x.n)?.sets[i], q = x.sets[i - 1]; return {w: p ? (p.w || '') : q ? q.w : '', r: p ? p.r : q ? q.r : '', p}; };
 const isPR = (x, s) => { const b = top1(sessions(x.n).filter(q => q.id !== A.id).flatMap(q => q.sets)), v = e1(num(s.w) || 0, num(s.r) || 0); return s.d && !s.warm && b > 0 && v > b + .05 && v >= top1(x.sets.filter(q => q.d && !q.warm).map(q => ({w: num(q.w) || 0, r: num(q.r) || 0}))); };
@@ -288,7 +289,7 @@ const photoView = id => { const p = P.find(p => p.id === id); if (!p) return; sh
   <div class="row sp"><button class="go" data-a="editPhoto" data-v="${esc(id)}">Save changes</button><button class="txt del" data-a="delPhoto" data-v="${esc(id)}">Delete photo</button></div></div>`); };
 const settings = () => sheet(head('Settings') + `<div class="stack"><div><b>Weight unit</b><div class="seg" style="margin-top:4px">${['kg','lb'].map(u => `<button data-a="unit" data-v="${u}" aria-pressed="${u === cfg.unit}">${u}</button>`).join('')}</div><span class="sm">Everything already logged is converted.</span></div>
   <div><b>Backup</b><p class="sm" style="margin:2px 0 8px">One file with every workout and photo. ${window.PWA ? 'Your data lives only on this device, so save a backup now and then.' : 'Use it to move to another copy of this app.'}</p><button data-a="backup">Save backup file</button></div>
-  <label>Restore from backup<input id="restore" type="file" accept=".json,application/json"></label><p class="sm" style="margin:0">Version 5</p></div>`);
+  <label>Restore from backup<input id="restore" type="file" accept=".json,application/json"></label><p class="sm" style="margin:0">Version 6</p></div>`);
 const setCfg = o => { cfg = {...cfg, ...o}; ls.set('gym.cfg', cfg); save('state', 'settings', {unit: cfg.unit}).catch(() => toast('Setting changed on this device, but not saved to your account.')); };
 
 /* ---------- workout actions ---------- */
@@ -306,7 +307,7 @@ const finish = async all => {
 };
 const act = {
   close: () => dlg.close(), tab: d => go(d.v), settings,
-  start: () => newA(partName(), []), starter: d => newA(d.v, STARTERS[d.v].map(blank)),
+  start: () => newA(partName(), []), starter: d => newA(d.v, planEx(d.v).map(blank)),
   repeat: d => { const w = W.find(w => w.id === d.v); newA(w.name, w.ex.map(x => blank(x.n))); },
   edit: d => { if (A) { go('workout'); toast('Finish or discard this workout first.'); return; } const w = W.find(w => w.id === d.v); focusEx = 0; A = {id: w.id, editing: true, name: w.name, date: w.date, created: w.created, mins: w.mins, started: Date.now(), u: cfg.unit, ex: w.ex.map(x => ({n: x.n, sets: x.sets.map(s => ({...s, w: s.w ? String(s.w) : '', r: String(s.r), d: true}))}))}; touch(); go('workout'); },
   delW: async d => { const w = raw.find(w => w.id === d.v), {id, ...body} = w; try { if (!store) throw 0; await limit(store.del('workouts', id)); raw = raw.filter(q => q.id !== id); rebuild(); render(); toast('Workout deleted.', () => save('workouts', id, body).catch(e => toast(problem(e)))); } catch (e) { toast(problem(e)); } },
