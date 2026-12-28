@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Gym progress log</title>
-<meta name="claude:search" content="A phone-style gym tracker for logging workouts set by set, with weights, reps and warm-ups. It charts strength for each exercise, keeps a searchable workout history, and has a photos tab with side-by-side before and after comparison. Black and orange with big chunky buttons and a barbell that loads the right plates. Also: workout log, lifting tracker, fitness journal, like Strong or Hevy.">
+<meta name="claude:search" content="A phone-style gym tracker for logging workouts set by set, with weights, reps and warm-ups. It charts strength for each exercise, keeps a searchable workout history, and has a photos tab with side-by-side before and after comparison. Black and neon orange with big chunky buttons and a barbell that loads the right plates. Also: workout log, lifting tracker, fitness journal, like Strong or Hevy.">
 <!--pwa-->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
@@ -13,21 +13,23 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Gym log">
-<meta name="theme-color" content="#ff7a1a">
+<meta name="theme-color" content="#ff5e00">
 <script>window.PWA=1</script>
 <!--/pwa-->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0b0a09;--ink:#fff6ee;--soft:#b9aca1;--line:#332b25;--field:#221d19;--face:#372e27;--edge:#1d1814;--band:#ff7a1a;--or:#ff8a2b;--oredge:#a84300;--redtx:#ff7d6e;--done:#3a1f0a;--h:"Barlow Condensed","Arial Narrow",sans-serif}
+:root{color-scheme:dark;--bg:#000;--ink:#fff6ee;--soft:#b9aca1;--line:#332b25;--field:#221d19;--face:#372e27;--edge:#1d1814;--band:#ff5e00;--or:#ff6a00;--oredge:#a33300;--glow:#ff5e0088;--redtx:#ff7d6e;--done:#471a00;--h:"Barlow Condensed","Arial Narrow",sans-serif}
+@media(color-gamut:p3){:root{--band:color(display-p3 1 .36 0);--or:color(display-p3 1 .42 .02)}}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}html{background:var(--bg)}
 /* iOS home screen apps measure 100% without the status bar, which leaves a gap at the bottom; 100vh is the full screen */
 @media(display-mode:standalone){html,body{height:100vh}}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent}
-main{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+#stage{flex:1;touch-action:pan-y;position:relative;overflow:hidden}
+main,.page{position:absolute;inset:0;background:var(--bg);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;will-change:transform}.page{overflow:hidden}
 .in{max-width:760px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .band{background:var(--band);color:#140a02;padding-top:calc(18px + env(safe-area-inset-top,0px));padding-bottom:20px}
-.band p{margin:4px 0 0}.band .muted{color:#3d1d02}
+.band p{margin:4px 0 0}.band .muted{color:#2b1000}
 .body{padding-top:20px;padding-bottom:36px}
 h1,h2,h3{font-family:var(--h);line-height:1.05;margin:0;overflow-wrap:anywhere}
 h1{font-size:36px}h2{font-size:25px}h3{font-size:20px}
@@ -35,11 +37,11 @@ h1{font-size:36px}h2{font-size:25px}h3{font-size:20px}
 button,input,select{font:inherit;color:inherit}
 button{min-height:48px;border:0;border-radius:16px;padding:8px 18px;background:var(--face);font-weight:600;cursor:pointer;touch-action:manipulation;-webkit-user-select:none;user-select:none;box-shadow:0 5px 0 var(--edge);transition:transform .08s,box-shadow .08s}
 button:active{transform:translateY(5px);box-shadow:0 0 0 var(--edge)}
-button.go{background:var(--or);color:#140a02;--edge:var(--oredge);font-size:18px;min-height:58px;border-radius:20px}
+button.go{background:var(--or);color:#140a02;--edge:var(--oredge);font-size:18px;min-height:58px;border-radius:20px;box-shadow:0 5px 0 var(--edge),0 6px 26px var(--glow)}
 button.txt,nav button,.pick,.seg button,.grid button,.duo button,#toast button{box-shadow:none}
 button.txt:active,nav button:active,.pick:active,.grid button:active,.duo button:active{transform:scale(.95)}
 button.txt{background:none;padding:8px 6px;color:var(--or)}button.del{color:var(--redtx)}
-.band button.txt{color:#140a02}.band button.lite{background:#140a02;color:#ff9a45;--edge:#8f3a00}
+.band button.txt{color:#140a02}.band button.lite{background:#140a02;color:var(--or);--edge:#8a2b00}
 button:disabled{opacity:.5}button.wide{width:100%}
 .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;vertical-align:-5px;margin-right:8px}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin-top:12px}.tiles button{text-align:left;padding:14px;border-radius:20px;display:flex;flex-direction:column;gap:4px}
@@ -52,7 +54,7 @@ input,select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--li
 label{display:block;font-weight:500}label>input,label>select{margin-top:4px;font-weight:400}
 nav{display:flex;border-top:1px solid var(--line);background:var(--bg);padding-bottom:max(0px,calc(env(safe-area-inset-bottom,0px) - 16px))}
 nav button{flex:1;background:none;border-radius:0;padding:8px 2px 7px;font-size:13px;color:var(--soft);display:grid;justify-items:center;gap:2px}
-nav button[aria-current]{color:var(--or)}nav button svg{padding:4px 14px;width:56px;height:34px;border-radius:17px}nav button[aria-current] svg{background:var(--or);color:#140a02}
+nav button[aria-current]{color:var(--or)}nav button svg{padding:4px 14px;width:56px;height:34px;border-radius:17px}nav button[aria-current] svg{background:var(--or);color:#140a02;box-shadow:0 0 18px var(--glow)}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .bar{display:block;width:100%;height:auto;max-height:190px;margin-top:10px}
 .list{list-style:none;margin:0;padding:0}.list>li{border-top:1px solid var(--line)}.list>li:first-child{border:0}
@@ -67,7 +69,7 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stro
 .set .prev{font-size:14px;color:var(--soft);text-align:center}
 .set.done{background:var(--done);border-radius:8px}.set .tick{background:var(--face)}
 .set:not(.done) .tick svg{opacity:.28}
-.set.done .tick{background:var(--or);color:#140a02;--edge:var(--oredge)}
+.set.done .tick{background:var(--or);color:#140a02;--edge:var(--oredge);box-shadow:0 5px 0 var(--edge),0 0 18px var(--glow)}
 .tick svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:3;display:block;margin:auto}
 .pr{display:inline-block;background:#fff;color:#140a02;font-weight:600;font-size:13px;border-radius:4px;padding:1px 6px}
 .figs{display:flex;gap:24px;flex-wrap:wrap;margin-top:12px}.figs b{display:block;font:700 34px/1 var(--h)}.figs span{font-size:14px}
@@ -100,7 +102,7 @@ dialog .stack{display:grid;gap:14px;margin-top:14px}
 </head>
 <body>
 <div id="note" role="status" hidden><div class="in"></div></div>
-<main id="main"></main>
+<div id="stage"><main id="main"></main></div>
 <nav aria-label="Sections">
 <button data-a="tab" data-v="workout"><svg viewBox="0 0 24 24"><path d="M2 12h20M6 6v12M9 8v8M18 6v12M15 8v8"/></svg>Workout</button>
 <button data-a="tab" data-v="history"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/></svg>History</button>
@@ -109,6 +111,6 @@ dialog .stack{display:grid;gap:14px;margin-top:14px}
 </nav>
 <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
 <div id="toast" role="status" popover="manual" hidden></div>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

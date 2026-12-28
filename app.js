@@ -69,7 +69,7 @@ let store = null, raw = [], W = [], P = [], loaded = {};
 let cfg = {unit: /^en-(US|LR)|^my/i.test(navigator.language) ? 'lb' : 'kg', ...ls.get('gym.cfg')};
 let A = null, aStamp = 0;            // workout being logged, and when it last changed
 let tab = 'workout', lift = null, metric = 'e1', range = 'all', pose = 'Front', query = '', openIds = new Set();
-let cmp = {}, focusEx = 0, stale = false, popAt = '';
+let cmp = {}, swiping = () => false, focusEx = 0, stale = false, popAt = '';
 
 const cleanW = w => ({
   id: String(w.id), date: okDate(w.date) ? w.date : today(), name: String(w.name || 'Workout').slice(0, 80), created: +w.created || 0, mins: +w.mins || 0,
@@ -118,7 +118,7 @@ const barbell = w => {
   const ps = plates(w); let g = '<rect x="0" y="96" width="640" height="8" rx="4" fill="#4a3f37"/><rect x="0" y="101" width="640" height="3" fill="#241d18"/>';
   for (const m of [1, -1]) {
     let x = 180, s = '<rect x="-178" y="90" width="178" height="20" rx="3" fill="#fff6ee"/><rect x="-178" y="102" width="178" height="8" rx="3" fill="#d9c9bb"/><rect x="0" y="82" width="10" height="36" rx="3" fill="#14100d"/>', at = 0;
-    for (const [kg, c, h] of ps) { const t = kg >= 15 ? 21 : kg >= 10 ? 17 : 12; at -= t + 2; s += `<g><rect x="${at}" y="${100 - h}" width="${t}" height="${h * 2}" rx="5" fill="${c}" stroke="${c === '#c8102e' ? '#14100d' : '#ff7a1a'}" stroke-width="2"/><rect x="${at + t * .62}" y="${101 - h}" width="${t * .32}" height="${h * 2 - 2}" rx="3" fill="#000" opacity=".2"/></g>`; }
+    for (const [kg, c, h] of ps) { const t = kg >= 15 ? 21 : kg >= 10 ? 17 : 12; at -= t + 2; s += `<g><rect x="${at}" y="${100 - h}" width="${t}" height="${h * 2}" rx="5" fill="${c}" stroke="${c === '#c8102e' ? '#000' : 'var(--band)'}" stroke-width="2"/><rect x="${at + t * .62}" y="${101 - h}" width="${t * .32}" height="${h * 2 - 2}" rx="3" fill="#000" opacity=".2"/></g>`; }
     if (ps.length && at > -160) s += `<rect x="${at - 15}" y="80" width="13" height="40" rx="3" fill="#5b4d43"/>`;
     g += `<g transform="translate(${m > 0 ? x : 640 - x} 0) scale(${m} 1)">${s}</g>`;
   }
@@ -203,8 +203,8 @@ const vStrength = () => {
    ${lead.length > 1 ? `<h2 style="margin:24px 0 6px">All your best lifts</h2><p class="sm" style="margin:0">Estimated 1-rep max, ${cfg.unit}</p><ul class="list">${lead.map(x => `<li><button class="pick" data-a="lift" data-v="${esc(x.n)}"><span style="flex:1"><span class="row sp"><span>${esc(x.n)}</span><span>${fmt(x.v)}</span></span><span class="meter" style="display:block;width:${x.v / mx * 100}%"></span></span></button></li>`).join('')}</ul>` : ''}</div>`;
 };
 let hit = null;
-const draw = () => {
-  const s = $('ch'); if (!s || !pts.length) return;
+const draw = (s = $('ch')) => {
+  if (!s || !pts.length) return;
   const w = s.clientWidth, h = 240, L = 46, R = 14, T = 34, B = 28, vs = pts.map(p => p.v); let lo = Math.min(...vs), hi = Math.max(...vs); if (hi === lo) { hi += 5; lo = Math.max(0, lo - 5); }
   const st0 = (hi - lo) / 3, m = 10 ** Math.floor(Math.log10(st0)), st = [1, 2, 2.5, 5, 10].map(k => k * m).find(k => k >= st0); lo = Math.max(0, Math.floor(lo / st) * st); hi = Math.ceil(hi / st) * st;
   const a = pts[0].t, z = pts.at(-1).t, X = t => z === a ? (L + w - R) / 2 : L + (t - a) / (z - a) * (w - L - R), Y = v => h - B - (v - lo) / (hi - lo) * (h - T - B); let g = '';
@@ -229,59 +229,86 @@ const vPhotos = () => {
   if (a && b && a !== b) { const d = Math.round((day(b.date) - day(a.date)) / 864e5); line = plural(Math.abs(d), 'day') + ' apart'; if (a.bw && b.bw) { const k = r1(conv(b.bw, b.u, cfg.unit) - conv(a.bw, a.u, cfg.unit)); line += `, ${k > 0 ? 'up ' : k < 0 ? 'down ' : 'same body weight'}${k ? fmt(Math.abs(k)) + ' ' + cfg.unit : ''}`; } }
   const months = {}; for (const p of P) (months[p.date.slice(0, 7)] ??= []).push(p);
   return `<div class="band"><div class="in"><div class="row sp"><h1>Photos</h1><button class="lite" data-a="addPhoto">${I('cam')}Add photos</button></div>
-   <div class="seg" role="group" aria-label="Pose to compare" style="margin-top:12px;background:#0000002b">${POSES.map(p => `<button data-a="pose" data-v="${p}" aria-pressed="${p === pose}"${p === pose ? ' style="background:#140a02;color:#ff9a45"' : ''}>${p}</button>`).join('')}</div>
+   <div class="seg" role="group" aria-label="Pose to compare" style="margin-top:12px;background:#0000002b">${POSES.map(p => `<button data-a="pose" data-v="${p}" aria-pressed="${p === pose}"${p === pose ? ' style="background:#140a02;color:var(--or)"' : ''}>${p}</button>`).join('')}</div>
    <div class="duo" style="max-width:480px;margin-inline:auto">${fig(a, 'Before')}${fig(b === a ? null : b, 'After')}</div><p class="muted" style="margin-top:10px">${line}</p></div></div>
   <div class="in body">${P.length ? Object.values(months).map(l => `<h2>${show(l[0].date, {month:'long', year:'numeric'})}</h2><div class="grid">${l.map(p => `<button data-a="photo" data-v="${esc(p.id)}"><img class="ph" loading="lazy" data-blob="${esc(p.blob)}" alt="${esc(p.pose)} view"><span>${show(p.date, {day:'numeric', month:'short'})}, ${esc(p.pose.toLowerCase())}</span></button>`).join('')}</div>`).join('') : loaded.photos ? '<p>No photos yet. Add front, side and back shots today and you have your starting point.</p>' : '<p class="muted">Loading your photos…</p>'}</div>`;
 };
 
 const hydrate = root => { if (store) root.querySelectorAll('img[data-blob]').forEach(async i => { const u = await store.url(i.dataset.blob).catch(() => 0); if (u) i.src = u; }); };
+const view = t => t === 'workout' ? (A ? vActive() : vStart()) : t === 'history' ? vHistory() : t === 'strength' ? vStrength() : vPhotos();
+const mark = t => document.querySelectorAll('nav button').forEach(b => b.dataset.v === t ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
 const render = (keep = true) => {
   const m = $('main'), y = m.scrollTop; stale = false;
-  m.innerHTML = tab === 'workout' ? (A ? vActive() : vStart()) : tab === 'history' ? vHistory() : tab === 'strength' ? vStrength() : vPhotos();
+  m.innerHTML = view(tab);
   m.scrollTop = keep ? y : 0;
-  document.querySelectorAll('nav button').forEach(b => b.dataset.v === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  mark(tab);
   hydrate(m); draw(); popAt = '';
 };
 /* Saved data changed: redraw, but never under someone's typing */
-const refresh = () => { const f = document.activeElement; if (f && $('main').contains(f) && /INPUT|SELECT/.test(f.tagName)) stale = true; else render(); };
+const refresh = () => { const f = document.activeElement; if (swiping()) stale = true; else if (f && $('main').contains(f) && /INPUT|SELECT/.test(f.tagName)) stale = true; else render(); };
 addEventListener('focusout', () => setTimeout(() => { if (stale) refresh(); }, 250));
 /* Installed app: replace the address, so the iPhone's edge swipe has no old tabs to go back through */
-const go = t => { tab = t; if (location.hash !== '#' + t) { if (window.PWA) history.replaceState(null, '', '#' + t); else location.hash = t; } render(false); };
+const address = () => { if (location.hash !== '#' + tab) { if (window.PWA) history.replaceState(null, '', '#' + tab); else location.hash = tab; } };
+const go = t => { tab = t; address(); render(false); };
 addEventListener('hashchange', () => { const t = location.hash.slice(1); if (t !== tab && ['workout','history','strength','photos'].includes(t)) { tab = t; render(false); } });
 
-/* ---------- swipe between tabs ---------- */
+/* ---------- swipe between tabs ----------
+   The neighbouring page is drawn beside the current one and both move with the finger.
+   On release they glide on together, then the neighbour's own elements become the page, so nothing is redrawn. */
 {
-  const TABS = ['workout', 'history', 'strength', 'photos'], m = $('main');
-  let s = null, busy = false;
-  const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
-  const slide = (from, to, ms) => calm() ? Promise.resolve() : m.animate([{transform: `translateX(${from}px)`}, {transform: `translateX(${to}px)`}], {duration: ms, easing: 'ease-out'}).finished.catch(() => {});
-  m.addEventListener('touchstart', e => {
-    if (s?.on) m.style.transform = '';
-    // the strength chart has its own sideways drag; two fingers means zooming
-    s = busy || e.touches.length > 1 || e.target.closest('.chart') ? null : {x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), dx: 0, on: false};
+  const TABS = ['workout', 'history', 'strength', 'photos'], m = $('main'), stage = m.parentNode;
+  const calm = matchMedia('(prefers-reduced-motion:reduce)');
+  let s = null, settle = null, frame = 0;
+  const near = d => TABS[(TABS.indexOf(tab) + d + 4) % 4];
+  const ghost = d => s.g[d] ??= (() => { const g = document.createElement('div'); g.className = 'page'; g.inert = true; g.innerHTML = view(near(d)); stage.append(g); hydrate(g); draw(g.querySelector('#ch')); return g; })();
+  const place = () => { frame = 0; if (!s?.on) return; const d = s.dx < 0 ? 1 : -1; if (s.dx) ghost(d); m.style.transform = `translate3d(${s.dx}px,0,0)`; for (const k of [1, -1]) if (s.g[k]) s.g[k].style.transform = `translate3d(${s.dx + k * s.w}px,0,0)`; };
+  /* Listen on the stage, since a quick second swipe can land on the page still gliding in. Also listen on the touched
+     element itself: finishing that glide takes it off the page, and its events would no longer reach the stage. */
+  const seen = new WeakSet(), once = f => e => { if (!seen.has(e)) { seen.add(e); f(e); } };
+  let held = null;
+  const hold = el => { if (held) for (const [n, f] of LISTEN) held.removeEventListener(n, f); held = el; if (el) for (const [n, f] of LISTEN) el.addEventListener(n, f, {passive: false}); };
+  stage.addEventListener('touchstart', e => {
+    const chart = e.target.closest('.chart');
+    settle?.(); // a new swipe can start before the last one has finished gliding
+    if (s?.on) release(false), settle?.();
+    const t = e.touches[0];
+    s = e.touches.length > 1 || chart ? null : {x: t.clientX, y: t.clientY, dx: 0, on: false, g: {}, w: m.clientWidth, log: []};
+    hold(s ? e.target : null);
   }, {passive: true});
-  m.addEventListener('touchmove', e => {
+  const move = e => {
     if (!s) return;
-    const dx = e.touches[0].clientX - s.x, dy = e.touches[0].clientY - s.y;
-    if (!s.on) { if (Math.hypot(dx, dy) < 10) return; if (Math.abs(dx) < Math.abs(dy) * 1.4) { s = null; return; } s.on = true; }
+    const t = e.touches[0], dx = t.clientX - s.x, dy = t.clientY - s.y;
+    if (!s.on) { if (Math.hypot(dx, dy) < 8) return; if (Math.abs(dx) < Math.abs(dy) * 1.3) { s = null; return; } s.on = true; s.x = t.clientX; }
     if (e.cancelable) e.preventDefault();
-    s.dx = dx; if (!calm()) m.style.transform = `translateX(${dx}px)`;
-  }, {passive: false});
-  const end = async ok => {
-    if (!s) return; const {on, dx, t} = s; s = null; if (!on) return;
-    const w = m.clientWidth, far = Math.abs(dx) > w * .28 || Math.abs(dx) > 45 && Date.now() - t < 300, d = dx < 0 ? 1 : -1;
-    busy = true; m.style.transform = '';
-    if (ok && far) { await slide(dx, -d * w, 110); go(TABS[(TABS.indexOf(tab) + d + 4) % 4]); await slide(d * w, 0, 190); } else await slide(dx, 0, 160);
-    busy = false;
+    s.dx = Math.max(-s.w, Math.min(s.w, t.clientX - s.x)); s.log.push([e.timeStamp, t.clientX]); if (s.log.length > 6) s.log.shift();
+    frame ||= requestAnimationFrame(place);
   };
-  m.addEventListener('touchend', () => end(true)); m.addEventListener('touchcancel', () => end(false));
+  const release = ok => {
+    if (!s) return; if (!s.on) { s = null; return; }
+    cancelAnimationFrame(frame); place();
+    const {dx, w, g, log} = s, a = log[0], z = log.at(-1), v = z && z[0] > a[0] ? (z[1] - a[1]) / (z[0] - a[0]) : 0, d = dx < 0 ? 1 : -1;
+    const turn = ok && dx !== 0 && Math.sign(dx + v * 160) === Math.sign(dx) && Math.abs(dx + v * 160) > w * .33, to = turn ? -d * w : 0, next = near(d);
+    s = null; if (turn) mark(next);
+    const ms = calm.matches ? 0 : Math.max(170, Math.min(340, Math.abs(to - dx) / Math.max(Math.abs(v), .9))), o = {duration: ms, easing: 'cubic-bezier(.2,.75,.25,1)', fill: 'forwards'};
+    const run = [[m, 0], ...[1, -1].filter(k => g[k]).map(k => [g[k], k * w])].map(([el, at]) => el.animate([{transform: `translate3d(${dx + at}px,0,0)`}, {transform: `translate3d(${to + at}px,0,0)`}], o));
+    settle = () => {
+      settle = null;
+      if (turn) { tab = next; m.replaceChildren(...g[d].childNodes); m.scrollTop = 0; address(); }
+      run.forEach(q => q.cancel()); m.style.transform = ''; Object.values(g).forEach(q => q.remove());
+      if (stale) refresh();
+    };
+    const mine = settle; run[0].onfinish = () => { if (settle === mine) mine(); };
+  };
+  const LISTEN = [['touchmove', once(move)], ['touchend', once(() => release(true))], ['touchcancel', once(() => release(false))]];
+  for (const [n, f] of LISTEN) stage.addEventListener(n, f, {passive: false});
+  swiping = () => !!(s?.on || settle);
 }
 
 /* ---------- celebration for a new best ---------- */
 const party = b => {
   if (!b?.animate || matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const q = b.getBoundingClientRect();
-  for (let i = 0; i < 26; i++) { const e = document.createElement('i'), a = Math.random() * 6.28, d = 70 + Math.random() * 150; e.className = 'bit'; e.style.cssText = `left:${q.left + q.width / 2}px;top:${q.top + q.height / 2}px;background:${['#ff8a2b','#fff','#ffb26b','#d95b00'][i % 4]}`; document.body.append(e);
+  for (let i = 0; i < 26; i++) { const e = document.createElement('i'), a = Math.random() * 6.28, d = 70 + Math.random() * 150; e.className = 'bit'; e.style.cssText = `left:${q.left + q.width / 2}px;top:${q.top + q.height / 2}px;background:${['var(--or)','#fff','#ffb000','var(--band)'][i % 4]}`; document.body.append(e);
     e.animate([{transform: 'none', opacity: 1}, {transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 60}px) rotate(${a * 200}deg)`, opacity: 0}], {duration: 900, easing: 'cubic-bezier(.1,.7,.4,1)'}).onfinish = () => e.remove(); }
 };
 
@@ -320,7 +347,7 @@ const photoView = id => { const p = P.find(p => p.id === id); if (!p) return; sh
   <div class="row sp"><button class="go" data-a="editPhoto" data-v="${esc(id)}">Save changes</button><button class="txt del" data-a="delPhoto" data-v="${esc(id)}">Delete photo</button></div></div>`); };
 const settings = () => sheet(head('Settings') + `<div class="stack"><div><b>Weight unit</b><div class="seg" style="margin-top:4px">${['kg','lb'].map(u => `<button data-a="unit" data-v="${u}" aria-pressed="${u === cfg.unit}">${u}</button>`).join('')}</div><span class="sm">Everything already logged is converted.</span></div>
   <div><b>Backup</b><p class="sm" style="margin:2px 0 8px">One file with every workout and photo. ${window.PWA ? 'Your data lives only on this device, so save a backup now and then.' : 'Use it to move to another copy of this app.'}</p><button data-a="backup">Save backup file</button></div>
-  <label>Restore from backup<input id="restore" type="file" accept=".json,application/json"></label><p class="sm" style="margin:0">Version 10</p></div>`);
+  <label>Restore from backup<input id="restore" type="file" accept=".json,application/json"></label><p class="sm" style="margin:0">Version 11</p></div>`);
 const setCfg = o => { cfg = {...cfg, ...o}; ls.set('gym.cfg', cfg); save('state', 'settings', {unit: cfg.unit}).catch(() => toast('Setting changed on this device, but not saved to your account.')); };
 
 /* ---------- workout actions ---------- */

@@ -1,6 +1,6 @@
 // Bump VERSION with every release (and app.js?v= in index.html). Phones notice the
 // changed file, fetch the new app, and reload themselves once.
-const VERSION = 10, C = 'gym-v' + VERSION, SHELL = ['./', 'app.js?v=' + VERSION, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const VERSION = 11, C = 'gym-v' + VERSION, SHELL = ['./', 'app.js?v=' + VERSION, 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const old = (await caches.keys()).filter(k => k.startsWith('gym-v') && k !== C);
