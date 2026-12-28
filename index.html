@@ -20,7 +20,9 @@
 <style>
 :root{color-scheme:dark;--bg:#0b0a09;--ink:#fff6ee;--soft:#b9aca1;--line:#332b25;--field:#221d19;--face:#372e27;--edge:#1d1814;--band:#ff7a1a;--or:#ff8a2b;--oredge:#a84300;--redtx:#ff7d6e;--done:#3a1f0a;--h:"Barlow Condensed","Arial Narrow",sans-serif}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0}
+html,body{height:100%;margin:0}html{background:var(--bg)}
+/* iOS home screen apps measure 100% without the status bar, which leaves a gap at the bottom; 100vh is the full screen */
+@media(display-mode:standalone){html,body{height:100vh}}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden;-webkit-tap-highlight-color:transparent}
 main{flex:1;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
 .in{max-width:760px;margin:auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -48,7 +50,7 @@ button:disabled{opacity:.5}button.wide{width:100%}
 :focus-visible{outline:3px solid #fff;outline-offset:2px}
 input,select{width:100%;min-height:44px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--field);padding:8px 10px}
 label{display:block;font-weight:500}label>input,label>select{margin-top:4px;font-weight:400}
-nav{display:flex;border-top:1px solid var(--line);background:var(--bg);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav{display:flex;border-top:1px solid var(--line);background:var(--bg);padding-bottom:max(0px,calc(env(safe-area-inset-bottom,0px) - 16px))}
 nav button{flex:1;background:none;border-radius:0;padding:8px 2px 7px;font-size:13px;color:var(--soft);display:grid;justify-items:center;gap:2px}
 nav button[aria-current]{color:var(--or)}nav button svg{padding:4px 14px;width:56px;height:34px;border-radius:17px}nav button[aria-current] svg{background:var(--or);color:#140a02}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -84,10 +86,10 @@ details summary{list-style:none;cursor:pointer;padding:14px 0}summary::-webkit-d
 .blank{aspect-ratio:3/4;border-radius:6px;background:#0000002b;display:grid;place-items:end center;overflow:hidden}.blank svg{width:74%;fill:#140a0299;display:block}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:4px;margin:10px 0 24px}.grid button{padding:0;border-radius:6px;overflow:hidden;position:relative;text-align:left}
 .grid span{display:block;padding:5px 8px 7px;font-size:13px;font-weight:500}
-dialog{border:0;border-top:3px solid var(--or);padding:0;background:#15110e;color:var(--ink);width:min(560px,100%);max-width:100%;max-height:92%;margin:auto auto 0;border-radius:16px 16px 0 0}
+dialog{border:0;border-top:3px solid var(--or);padding:0;background:#15110e;color:var(--ink);width:min(560px,100%);max-width:100%;max-height:92%;box-shadow:0 100px 0 #15110e;margin:auto auto 0;border-radius:16px 16px 0 0}
 dialog::backdrop{background:#000000b3}dialog .in{padding-top:18px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
 dialog .stack{display:grid;gap:14px;margin-top:14px}
-@media(min-width:700px){dialog{margin:auto;border-radius:16px}}
+@media(min-width:700px){dialog{margin:auto;border-radius:16px;box-shadow:none}}
 .full{width:100%;max-height:56vh;object-fit:contain;background:var(--field);border-radius:8px;display:block}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #toast,#note{background:var(--ink);color:#140a02}#toast[hidden],#note[hidden]{display:none}
@@ -107,6 +109,6 @@ dialog .stack{display:grid;gap:14px;margin-top:14px}
 </nav>
 <dialog id="dlg"><div class="in" id="dlgIn"></div></dialog>
 <div id="toast" role="status" popover="manual" hidden></div>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>
