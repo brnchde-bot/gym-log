@@ -1,5 +1,5 @@
 // Network first, so updates arrive; the saved copy is used with no signal.
-const C = 'gym-v1', SHELL = ['./', 'app.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const C = 'gym-v1', SHELL = ['./', 'app.js?v=2', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {
