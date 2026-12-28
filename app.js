@@ -108,20 +108,20 @@ const adopt = d => { if (d && d.updated > aStamp) { aStamp = d.updated; A = d.a 
 const convA = u => { for (const x of A.ex) for (const s of x.sets) if (num(s.w) != null) s.w = String(conv(num(s.w), A.u, u)); A.u = u; };
 
 /* ---------- barbell drawing ---------- */
-const PL = {kg: [[25,'#14100d',92],[20,'#3b332d',92],[15,'#fff6ee',84],[10,'#6b5d52',74],[5,'#fff6ee',54],[2.5,'#14100d',44],[1.25,'#c9beb4',36]],
-            lb: [[45,'#14100d',92],[35,'#3b332d',84],[25,'#fff6ee',74],[10,'#6b5d52',56],[5,'#fff6ee',44],[2.5,'#c9beb4',36]]};
+const PL = {kg: [[25,'#c8102e',92],[20,'#3b332d',92],[15,'#fff6ee',84],[10,'#6b5d52',74],[5,'#fff6ee',54],[2.5,'#14100d',44],[1.25,'#c9beb4',36]],
+            lb: [[45,'#c8102e',92],[35,'#3b332d',84],[25,'#fff6ee',74],[10,'#6b5d52',56],[5,'#fff6ee',44],[2.5,'#c9beb4',36]]};
 const plates = w => { let s = (w - (cfg.unit === 'kg' ? 20 : 45)) / 2; const o = []; for (const p of PL[cfg.unit]) while (s >= p[0] - .001 && o.length < 10) { o.push(p); s -= p[0]; } return o; };
 const barbell = w => {
   const ps = plates(w); let g = '<rect x="0" y="96" width="640" height="8" rx="4" fill="#4a3f37"/><rect x="0" y="101" width="640" height="3" fill="#241d18"/>';
   for (const m of [1, -1]) {
     let x = 180, s = '<rect x="-178" y="90" width="178" height="20" rx="3" fill="#fff6ee"/><rect x="-178" y="102" width="178" height="8" rx="3" fill="#d9c9bb"/><rect x="0" y="82" width="10" height="36" rx="3" fill="#14100d"/>', at = 0;
-    for (const [kg, c, h] of ps) { const t = kg >= 15 ? 21 : kg >= 10 ? 17 : 12; at -= t + 2; s += `<g><rect x="${at}" y="${100 - h}" width="${t}" height="${h * 2}" rx="5" fill="${c}" stroke="#ff7a1a" stroke-width="1.5"/><rect x="${at + t * .62}" y="${101 - h}" width="${t * .32}" height="${h * 2 - 2}" rx="3" fill="#000" opacity=".2"/></g>`; }
+    for (const [kg, c, h] of ps) { const t = kg >= 15 ? 21 : kg >= 10 ? 17 : 12; at -= t + 2; s += `<g><rect x="${at}" y="${100 - h}" width="${t}" height="${h * 2}" rx="5" fill="${c}" stroke="${c === '#c8102e' ? '#14100d' : '#ff7a1a'}" stroke-width="2"/><rect x="${at + t * .62}" y="${101 - h}" width="${t * .32}" height="${h * 2 - 2}" rx="3" fill="#000" opacity=".2"/></g>`; }
     if (ps.length && at > -160) s += `<rect x="${at - 15}" y="80" width="13" height="40" rx="3" fill="#5b4d43"/>`;
     g += `<g transform="translate(${m > 0 ? x : 640 - x} 0) scale(${m} 1)">${s}</g>`;
   }
   return `<svg class="bar" viewBox="0 0 640 200" role="img" aria-label="Barbell loaded to ${fmt(w)} ${cfg.unit}">${g}</svg>`;
 };
-const plateTx = w => { const p = plates(w), bar = cfg.unit === 'kg' ? 20 : 45; return `${fmt(w)} ${cfg.unit}: ` + (w < bar ? 'lighter than a standard bar' : p.length ? p.map(x => x[0]).join(' + ') + ' each side' : 'just the bar'); };
+const plateTx = w => { const p = plates(w), bar = cfg.unit === 'kg' ? 20 : 45; return `${fmt(w)} ${cfg.unit}: ` + (w < bar ? 'lighter than a standard bar' : p.length ? [...new Set(p.map(x => x[0]))].map(k => p.filter(x => x[0] === k).length + ' × ' + k).join(' + ') + ' each side' : 'just the bar'); };
 
 /* ---------- views ---------- */
 const ICON = {play: 'M7 4l13 8-13 8z', plus: 'M12 5v14M5 12h14', check: 'M5 12.5l5 5L19 7', cam: 'M3 7h4l2-3h6l2 3h4v13H3zM12 9.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z', again: 'M4 12a8 8 0 108-8H7M10 1L7 4l3 3', edit: 'M4 20l1-5L16 4l4 4L9 19z',
