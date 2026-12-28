@@ -245,8 +245,37 @@ const render = (keep = true) => {
 /* Saved data changed: redraw, but never under someone's typing */
 const refresh = () => { const f = document.activeElement; if (f && $('main').contains(f) && /INPUT|SELECT/.test(f.tagName)) stale = true; else render(); };
 addEventListener('focusout', () => setTimeout(() => { if (stale) refresh(); }, 250));
-const go = t => { tab = t; if (location.hash !== '#' + t) location.hash = t; render(false); };
+/* Installed app: replace the address, so the iPhone's edge swipe has no old tabs to go back through */
+const go = t => { tab = t; if (location.hash !== '#' + t) { if (window.PWA) history.replaceState(null, '', '#' + t); else location.hash = t; } render(false); };
 addEventListener('hashchange', () => { const t = location.hash.slice(1); if (t !== tab && ['workout','history','strength','photos'].includes(t)) { tab = t; render(false); } });
+
+/* ---------- swipe between tabs ---------- */
+{
+  const TABS = ['workout', 'history', 'strength', 'photos'], m = $('main');
+  let s = null, busy = false;
+  const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
+  const slide = (from, to, ms) => calm() ? Promise.resolve() : m.animate([{transform: `translateX(${from}px)`}, {transform: `translateX(${to}px)`}], {duration: ms, easing: 'ease-out'}).finished.catch(() => {});
+  m.addEventListener('touchstart', e => {
+    if (s?.on) m.style.transform = '';
+    // the strength chart has its own sideways drag; two fingers means zooming
+    s = busy || e.touches.length > 1 || e.target.closest('.chart') ? null : {x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now(), dx: 0, on: false};
+  }, {passive: true});
+  m.addEventListener('touchmove', e => {
+    if (!s) return;
+    const dx = e.touches[0].clientX - s.x, dy = e.touches[0].clientY - s.y;
+    if (!s.on) { if (Math.hypot(dx, dy) < 10) return; if (Math.abs(dx) < Math.abs(dy) * 1.4) { s = null; return; } s.on = true; }
+    if (e.cancelable) e.preventDefault();
+    s.dx = dx; if (!calm()) m.style.transform = `translateX(${dx}px)`;
+  }, {passive: false});
+  const end = async ok => {
+    if (!s) return; const {on, dx, t} = s; s = null; if (!on) return;
+    const w = m.clientWidth, far = Math.abs(dx) > w * .28 || Math.abs(dx) > 45 && Date.now() - t < 300, d = dx < 0 ? 1 : -1;
+    busy = true; m.style.transform = '';
+    if (ok && far) { await slide(dx, -d * w, 110); go(TABS[(TABS.indexOf(tab) + d + 4) % 4]); await slide(d * w, 0, 190); } else await slide(dx, 0, 160);
+    busy = false;
+  };
+  m.addEventListener('touchend', () => end(true)); m.addEventListener('touchcancel', () => end(false));
+}
 
 /* ---------- celebration for a new best ---------- */
 const party = b => {
@@ -291,7 +320,7 @@ const photoView = id => { const p = P.find(p => p.id === id); if (!p) return; sh
   <div class="row sp"><button class="go" data-a="editPhoto" data-v="${esc(id)}">Save changes</button><button class="txt del" data-a="delPhoto" data-v="${esc(id)}">Delete photo</button></div></div>`); };
 const settings = () => sheet(head('Settings') + `<div class="stack"><div><b>Weight unit</b><div class="seg" style="margin-top:4px">${['kg','lb'].map(u => `<button data-a="unit" data-v="${u}" aria-pressed="${u === cfg.unit}">${u}</button>`).join('')}</div><span class="sm">Everything already logged is converted.</span></div>
   <div><b>Backup</b><p class="sm" style="margin:2px 0 8px">One file with every workout and photo. ${window.PWA ? 'Your data lives only on this device, so save a backup now and then.' : 'Use it to move to another copy of this app.'}</p><button data-a="backup">Save backup file</button></div>
-  <label>Restore from backup<input id="restore" type="file" accept=".json,application/json"></label><p class="sm" style="margin:0">Version 9</p></div>`);
+  <label>Restore from backup<input id="restore" type="file" accept=".json,application/json"></label><p class="sm" style="margin:0">Version 10</p></div>`);
 const setCfg = o => { cfg = {...cfg, ...o}; ls.set('gym.cfg', cfg); save('state', 'settings', {unit: cfg.unit}).catch(() => toast('Setting changed on this device, but not saved to your account.')); };
 
 /* ---------- workout actions ---------- */
