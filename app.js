@@ -29,10 +29,10 @@ const LIB = {
 const PLAN = {
  'Chest and biceps':['Bench press','Incline chest press machine','Dip','Dumbbell shoulder press','Lateral raise','Dumbbell curl','Machine biceps curl','Hammer curl','EZ-bar reverse curl'],
  'Back and triceps':['Pull-up','Lat pulldown','Machine row','Barbell row','Triceps pushdown','Single-arm triceps pushdown','Forearm curl'],
- 'Arms and legs':['Squat','Romanian deadlift','Leg press','Calf raise','Dumbbell curl','Overhead triceps extension']};
+ 'Arms and legs':['Dumbbell curl','Machine biceps curl','Hammer curl','EZ-bar reverse curl','Triceps pushdown','Single-arm triceps pushdown','Forearm curl','Leg extension','Leg curl','Leg press']};
 /* A planned workout uses whatever exercises were logged under that name last time,
    unless that was before its list above was last changed (times in ms) */
-const SINCE = {'Back and triceps': 1798450908843, 'Chest and biceps': 1798450802505};
+const SINCE = {'Arms and legs': 1798451015634, 'Back and triceps': 1798450908843, 'Chest and biceps': 1798450802505};
 const planEx = n => W.find(w => w.name === n && w.created >= (SINCE[n] || 0))?.ex.map(x => x.n) || PLAN[n];
 
 /* ---------- storage: the same calls on claude.ai (db + assets) and as an installed app (IndexedDB) ---------- */
@@ -291,7 +291,7 @@ const photoView = id => { const p = P.find(p => p.id === id); if (!p) return; sh
   <div class="row sp"><button class="go" data-a="editPhoto" data-v="${esc(id)}">Save changes</button><button class="txt del" data-a="delPhoto" data-v="${esc(id)}">Delete photo</button></div></div>`); };
 const settings = () => sheet(head('Settings') + `<div class="stack"><div><b>Weight unit</b><div class="seg" style="margin-top:4px">${['kg','lb'].map(u => `<button data-a="unit" data-v="${u}" aria-pressed="${u === cfg.unit}">${u}</button>`).join('')}</div><span class="sm">Everything already logged is converted.</span></div>
   <div><b>Backup</b><p class="sm" style="margin:2px 0 8px">One file with every workout and photo. ${window.PWA ? 'Your data lives only on this device, so save a backup now and then.' : 'Use it to move to another copy of this app.'}</p><button data-a="backup">Save backup file</button></div>
-  <label>Restore from backup<input id="restore" type="file" accept=".json,application/json"></label><p class="sm" style="margin:0">Version 8</p></div>`);
+  <label>Restore from backup<input id="restore" type="file" accept=".json,application/json"></label><p class="sm" style="margin:0">Version 9</p></div>`);
 const setCfg = o => { cfg = {...cfg, ...o}; ls.set('gym.cfg', cfg); save('state', 'settings', {unit: cfg.unit}).catch(() => toast('Setting changed on this device, but not saved to your account.')); };
 
 /* ---------- workout actions ---------- */
