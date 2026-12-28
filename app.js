@@ -288,7 +288,7 @@ const photoView = id => { const p = P.find(p => p.id === id); if (!p) return; sh
   <div class="row sp"><button class="go" data-a="editPhoto" data-v="${esc(id)}">Save changes</button><button class="txt del" data-a="delPhoto" data-v="${esc(id)}">Delete photo</button></div></div>`); };
 const settings = () => sheet(head('Settings') + `<div class="stack"><div><b>Weight unit</b><div class="seg" style="margin-top:4px">${['kg','lb'].map(u => `<button data-a="unit" data-v="${u}" aria-pressed="${u === cfg.unit}">${u}</button>`).join('')}</div><span class="sm">Everything already logged is converted.</span></div>
   <div><b>Backup</b><p class="sm" style="margin:2px 0 8px">One file with every workout and photo. ${window.PWA ? 'Your data lives only on this device, so save a backup now and then.' : 'Use it to move to another copy of this app.'}</p><button data-a="backup">Save backup file</button></div>
-  <label>Restore from backup<input id="restore" type="file" accept=".json,application/json"></label></div>`);
+  <label>Restore from backup<input id="restore" type="file" accept=".json,application/json"></label><p class="sm" style="margin:0">Version 4</p></div>`);
 const setCfg = o => { cfg = {...cfg, ...o}; ls.set('gym.cfg', cfg); save('state', 'settings', {unit: cfg.unit}).catch(() => toast('Setting changed on this device, but not saved to your account.')); };
 
 /* ---------- workout actions ---------- */
@@ -403,5 +403,8 @@ const boot = async h => {
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => ({tab, lift, metric, range, pose, A, aStamp}));
 hot?.ready ? hot.ready(boot) : boot(hot?.data);
-if (window.PWA && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (window.PWA && 'serviceWorker' in navigator) {
+  // An app left open in the background never reloads by itself, so look for a new version each time it comes back.
+  navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update().catch(() => {}); })).catch(() => {});
+}
 }
